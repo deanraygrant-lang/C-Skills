@@ -4,7 +4,12 @@ import { join } from 'path';
 import { tmpdir } from 'os';
 import { runCli, stripAnsi } from './test-utils.ts';
 import { shouldInstallInternalSkills } from './skills.ts';
-import { parseAddOptions, getLockSource, formatEveInstallPromptMessage } from './add.ts';
+import {
+  parseAddOptions,
+  getLockSource,
+  formatEveInstallPromptMessage,
+  filterImplicitUnsupportedGlobalAgents,
+} from './add.ts';
 
 const noDetectedAgentEnv = {
   AI_AGENT: '',
@@ -109,6 +114,36 @@ Instructions here.
     expect(result.stdout).toContain('my-skill');
     expect(result.stdout).toContain('Done!');
     expect(result.exitCode).toBe(0);
+  });
+
+  it('should skip global-unsupported agents for implicit global installs', () => {
+    const result = filterImplicitUnsupportedGlobalAgents(
+      ['codex', 'promptscript', 'eve'],
+      { global: true },
+      true
+    );
+
+    expect(result).toEqual(['codex']);
+  });
+
+  it('should skip global-unsupported auto-selected detected agents', () => {
+    const result = filterImplicitUnsupportedGlobalAgents(
+      ['codex', 'promptscript'],
+      { global: true, agent: ['codex', 'promptscript'], agentAutoSelected: true },
+      true
+    );
+
+    expect(result).toEqual(['codex']);
+  });
+
+  it('should preserve explicitly requested global-unsupported agents', () => {
+    const result = filterImplicitUnsupportedGlobalAgents(
+      ['promptscript'],
+      { global: true, agent: ['promptscript'] },
+      true
+    );
+
+    expect(result).toEqual(['promptscript']);
   });
 
   it('should describe Eve project installs as for the eve agent to use', () => {
